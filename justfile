@@ -77,6 +77,7 @@ upgrade-deps:
 # Regenerates lib/src/rust/ and rust/src/frb_generated.rs from the Rust API.
 gen-rust:
   flutter_rust_bridge_codegen generate
+  fvm dart run build_runner build
 
 # Builds web/pkg/. See docs/rust-core-build.md.
 build-rust-core: gen-rust
@@ -123,7 +124,12 @@ build-rust-core: gen-rust
   # reproducible.
   toolchain=$(awk -F'"' '/^channel/{print $2}' rust/rust-toolchain.toml)
 
-  flutter_rust_bridge_codegen build-web --release \
+  # The Dart half of build-web, called directly: the codegen's own build-web
+  # hands it to fvm escaped for PowerShell, which on Windows cuts the rustflags
+  # at their first space. `pwd -W` is Git Bash's Windows form of the path.
+  root=$(pwd -W 2>/dev/null || pwd)
+  fvm dart run flutter_rust_bridge build-web --release \
+    --dart-root "$root" \
     --wasm-pack-rustup-toolchain "$toolchain" \
     --wasm-pack-rustflags "$actual --cfg=web_sys_unstable_apis"
 

@@ -23,7 +23,7 @@ typedef CodeEditorLook = ({
 
 /// `code_forge`'s editor, with what it does by itself in a browser undone.
 ///
-/// Every trick below is about `code_forge` 11.8.0, read in its source:
+/// Every trick below is about `code_forge` 12.0.0, read in its source:
 ///
 /// - **Two shortcuts reach the browser instead.** Its key handler answers every
 ///   key held with Ctrl (or Cmd) and Alt, for inlay hints, and on Windows that
@@ -222,20 +222,20 @@ class _CodeForgeEditorState extends State<CodeForgeEditor> {
               controller: widget.controller,
               undoController: widget.controller.undo,
               focusNode: widget.focusNode,
-              autoFocus: widget.autofocus,
               language: widget.highlight ? langPython : CodeForgeEditor._plain,
               editorTheme: _styles.theme,
-              textStyle: _styles.text,
               innerPadding: widget.padding,
               tabSize: widget.controller.indentSize,
-              useSpaceAsTab: true,
-              enableFolding: false,
-              enableMinimap: false,
-              enableGuideLines: false,
-              enableKeyboardSuggestions: false,
-              enableGutter: widget.lineNumbers,
-              gutterStyle: _styles.gutter,
-              selectionStyle: _styles.selection,
+              codeForgeFeatures: CodeForgeFeatures(
+                autoFocus: widget.autofocus,
+                useSpaceAsTab: true,
+                enableFolding: false,
+                enableMinimap: false,
+                enableGuideLines: false,
+                enableKeyboardSuggestions: false,
+                enableGutter: widget.lineNumbers,
+              ),
+              codeForgeStyling: _styles.styling,
               scrollbarDecoration: const ScrollbarDecoration(showLineNumberIndicator: false),
             ),
           ),
@@ -249,29 +249,29 @@ class _CodeForgeEditorState extends State<CodeForgeEditor> {
 /// One look as `code_forge` takes it, built once so each part stays identical.
 class _Styles {
 
-  final TextStyle text;
   final Map<String, TextStyle> theme;
-  final GutterStyle gutter;
-  final CodeSelectionStyle selection;
+  final CodeForgeStyling styling;
 
   _Styles(CodeEditorLook look)
-    : text = look.code,
-      // Opaque: `code_forge` fills its gutter and the cover over an IME
+    : // Opaque: `code_forge` fills its gutter and the cover over an IME
       // composition with this colour, and a clear one shows the code through.
       theme = {
         ...atomOneDarkTheme,
         'root': atomOneDarkTheme['root']!.copyWith(backgroundColor: look.background),
       },
-      gutter = GutterStyle(
-        lineNumberStyle: look.lineNumbers,
-        backgroundColor: look.background,
-        activeLineNumberColor: look.activeLineNumber,
-        inactiveLineNumberColor: look.lineNumbers.color,
-      ),
-      selection = CodeSelectionStyle(
-        cursorColor: look.cursor,
-        selectionColor: look.selection,
-        cursorBubbleColor: look.cursor,
+      styling = CodeForgeStyling(
+        textStyle: look.code,
+        gutterStyle: GutterStyle(
+          lineNumberStyle: look.lineNumbers,
+          backgroundColor: look.background,
+          activeLineNumberColor: look.activeLineNumber,
+          inactiveLineNumberColor: look.lineNumbers.color,
+        ),
+        selectionStyle: CodeSelectionStyle(
+          cursorColor: look.cursor,
+          selectionColor: look.selection,
+          cursorBubbleColor: look.cursor,
+        ),
       );
 
 }

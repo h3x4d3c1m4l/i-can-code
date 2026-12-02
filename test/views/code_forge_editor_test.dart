@@ -184,6 +184,6 @@ void main() {
       selection: _look.selection,
     )));
     expect(tester.state(find.byType(CodeForge)), isNot(same(first)), reason: 'it reads its styles once');
-    expect(tester.widget<CodeForge>(find.byType(CodeForge)).selectionStyle!.cursorColor, cursor);
+    expect(tester.widget<CodeForge>(find.byType(CodeForge)).codeForgeStyling.selectionStyle!.cursorColor, cursor);
   });
 }

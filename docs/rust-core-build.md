@@ -55,11 +55,17 @@ just build-rust-core
 ```
 
 1. `flutter_rust_bridge_codegen generate` — reads `rust/src/api/`, writes
-   `rust/src/frb_generated.rs` and `lib/src/rust/`.
+   `rust/src/frb_generated.rs` and `lib/src/rust/`. Then the app's own
+   `build_runner`, for the bridge's freezed files. The codegen is told not to run
+   it (`build_runner: false`): it filters the run to `lib/src/rust/`, and a
+   filtered run deletes every other generated file in the app.
 2. Reads flutter_rust_bridge's own default rustflags back out of the pub cache
    and checks them against the copy in the recipe (see below).
-3. `flutter_rust_bridge_codegen build-web --release` — runs `wasm-pack` on the
-   pinned nightly with `-Z build-std=std,panic_abort`, writing `web/pkg/`.
+3. `fvm dart run flutter_rust_bridge build-web --release` — runs `wasm-pack` on the
+   pinned nightly with `-Z build-std=std,panic_abort`, writing `web/pkg/`. Not
+   the codegen's own `build-web`, which hands this command to fvm with its
+   arguments escaped for PowerShell: on Windows that cut `--wasm-pack-rustflags`
+   at its first space, so wasm-pack ran with `RUSTFLAGS` set to a lone `-C`.
 4. Deletes the `.gitignore` and `package.json` wasm-pack leaves behind.
 5. Writes `web/pkg/rustc-version.txt`, the pinned toolchain's `rustc -V`, which the about screen shows.
 

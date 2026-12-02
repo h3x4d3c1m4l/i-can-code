@@ -1073,7 +1073,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // A traceback says "line 3", which needs line 3 labelled.
-      expect(tester.widget<CodeForge>(find.byType(CodeForge)).enableGutter, isTrue);
+      expect(tester.widget<CodeForge>(find.byType(CodeForge)).codeForgeFeatures.enableGutter, isTrue);
     });
 
     testWidgets('a capped editor has no gutter', (tester) async {
@@ -1094,7 +1094,7 @@ void main() {
 
       // Short enough to count by eye, so a column of numbers beside it is only
       // clutter.
-      expect(tester.widget<CodeForge>(find.byType(CodeForge)).enableGutter, isFalse);
+      expect(tester.widget<CodeForge>(find.byType(CodeForge)).codeForgeFeatures.enableGutter, isFalse);
     });
 
     testWidgets('an editor sized to its lines has nothing to scroll', (tester) async {
@@ -1305,7 +1305,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final tokens = buildAppTheme().extensions.whereType<AppTheme>().first;
-      final style = tester.widget<CodeForge>(find.byType(CodeForge)).selectionStyle!;
+      final style = tester.widget<CodeForge>(find.byType(CodeForge)).codeForgeStyling.selectionStyle!;
 
       expect(style.cursorColor, tokens.colors.codeForeground);
       expect(style.cursorColor, isNot(tokens.colors.codeBackground));

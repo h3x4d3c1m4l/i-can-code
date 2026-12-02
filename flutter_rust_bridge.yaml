@@ -6,3 +6,6 @@ rust_input: crate::api
 rust_root: rust/
 dart_output: lib/src/rust
 dart_entrypoint_class_name: RustLib
+# The app's own build_runner makes the bridge's freezed files. Run by the codegen,
+# build_runner is filtered to dart_output and deletes every other generated file.
+build_runner: false
