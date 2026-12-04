@@ -27,7 +27,7 @@ The wasm tools are four cargo installs:
 
 ```bash
 cargo install wasm-pack --locked
-cargo install wasm-bindgen-cli --version 0.2.129 --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
 cargo install cargo-expand --locked
 ```

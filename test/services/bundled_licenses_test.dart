@@ -79,7 +79,8 @@ void main() {
         final files = Directory(directory).listSync().whereType<File>().where((it) => it.path.endsWith(suffix));
 
         for (final file in files) {
-          expect(listed, contains(file.path), reason: 'add it to kBundledLicenses, or nobody is shown it');
+          // An asset key uses `/` on every host, and Windows lists `\`.
+          expect(listed, contains(file.path.replaceAll(r'\', '/')), reason: 'add it to kBundledLicenses, or nobody is shown it');
         }
       }
     });

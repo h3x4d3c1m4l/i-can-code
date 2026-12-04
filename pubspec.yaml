@@ -14,14 +14,14 @@ dependencies:
   cupertino_icons: ^2.0.0 # Used by forui's FTextField reaches for on Apple (web) platforms.
   intl: any
 
-  forui: 0.28.0
+  forui: 0.28.1
   mobx: 2.7.0
   flutter_mobx: 2.4.0
   auto_route: 11.2.0
   get_it: 9.3.0
   flutter_markdown_plus: 1.0.12
   flutter_confetti: 0.9.2
-  code_forge: 12.0.0
+  code_forge: 12.1.0
   re_highlight: 0.0.3
   markdown: 7.3.1
   shared_preferences: 2.5.6

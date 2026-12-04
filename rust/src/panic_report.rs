@@ -81,9 +81,11 @@ mod tests {
     fn describes_literal_and_formatted_panics() {
         let literal = described(|| panic!("plain"));
         assert_eq!(literal.message, "plain");
+        // rustc names the file with the host's separator: `src\` on Windows.
         assert!(literal
             .location
             .expect("has a location")
+            .replace('\\', "/")
             .starts_with("src/panic_report.rs:"));
 
         let index = 3;

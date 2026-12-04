@@ -313,10 +313,11 @@ void main() {
       });
 
       test('a file the program writes comes back, in a folder as well', () async {
+        // `newline=""` because python3 on Windows writes "\r\n" in text mode, which the app's WASI build never does.
         final result = await attempt(
           code:
               'import os\n'
-              'with open("uit.csv", "w") as f:\n    f.write("a,b\\n")\n'
+              'with open("uit.csv", "w", newline="") as f:\n    f.write("a,b\\n")\n'
               'os.mkdir("map")\n'
               'with open("map/nog.txt", "w") as f:\n    f.write("hoi")\n',
         );
@@ -333,7 +334,7 @@ void main() {
       test('a file the lesson gives is left out until the program changes it', () async {
         final untouched = await attempt(code: 'print(open("cijfers.csv").read())', files: {'cijfers.csv': csv});
         final appended = await attempt(
-          code: 'with open("cijfers.csv", "a") as f:\n    f.write("Jan,8\\n")',
+          code: 'with open("cijfers.csv", "a", newline="") as f:\n    f.write("Jan,8\\n")',
           files: {'cijfers.csv': csv},
         );
 

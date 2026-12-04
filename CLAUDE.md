@@ -586,7 +586,7 @@ The warning was written for the editor before it, which on that path lost the sp
 
 ### The code editor
 
-**The editor is `code_forge`, and `CodeForgeEditor` (`lib/views/components/code_editor/`) is the workaround widget around it**, with `CodeEditorCard` as its one user. Its class comment lists what it undoes of `code_forge` 12.0.0, each read in its source:
+**The editor is `code_forge`, and `CodeForgeEditor` (`lib/views/components/code_editor/`) is the workaround widget around it**, with `CodeEditorCard` as its one user. Its class comment lists what it undoes of `code_forge` 12.1.0, each read in its source:
 
 - **Ctrl+Alt with a character and the paste shortcut go to the browser.** `code_forge` swallows every key held with Ctrl and Alt, which on Windows is AltGr and so `@`, `{` and `\` on many layouts, and it pastes from `navigator.clipboard`, which Safari and Firefox answer with a button to press on every paste. The browser's own paste arrives as one insertion, which `code_forge` takes as it is.
 - **Cmd and an arrow move the caret the Mac's way**, to the start or end of the line or of the code, on macOS only. `code_forge` reads Cmd as Ctrl, and its Ctrl bindings ask for Ctrl itself, so Cmd+Left moved one character. Cmd+Backspace is still `code_forge`'s, and deletes one character.
