@@ -186,4 +186,29 @@ void main() {
     expect(tester.state(find.byType(CodeForge)), isNot(same(first)), reason: 'it reads its styles once');
     expect(tester.widget<CodeForge>(find.byType(CodeForge)).codeForgeStyling.selectionStyle!.cursorColor, cursor);
   });
+
+  testWidgets('leaves nothing of a replaced editor on its focus node', (tester) async {
+    // `code_forge` never removes the listener it adds to the node, which ran
+    // on a disposed editor at the next focus change and threw.
+    final other = CodeEditingController(text: 'print(2)');
+    addTearDown(other.dispose);
+
+    await tester.pumpWidget(_editor(code));
+    await tester.pumpWidget(_editor(other));
+    await tester.pumpWidget(_editor(other, look: (
+      code: _look.code,
+      lineNumbers: _look.lineNumbers,
+      activeLineNumber: _look.activeLineNumber,
+      background: _look.background,
+      cursor: const Color(0xFFFFCC00),
+      selection: _look.selection,
+    )));
+
+    await tester.tap(find.byType(CodeForge));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.testTextInput.hasAnyClients, isTrue, reason: 'the editor in use still opens its input on focus');
+    await tester.pump(codeForgeTimers);
+  });
 }

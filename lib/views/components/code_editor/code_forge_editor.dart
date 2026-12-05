@@ -53,6 +53,10 @@ typedef CodeEditorLook = ({
 ///   selection styles are read once, at mount, and its text style and theme
 ///   are compared by identity, so each look's styles are built once here and a
 ///   change of look rebuilds it.
+/// - **A replaced editor leaves nothing on [focusNode].** It adds a listener
+///   to the node as it mounts and never removes it, and the node outlives it.
+///   The next focus change ran that listener on a disposed state, which threw
+///   reading its context. [_FocusListenerReclaimer] removes it.
 /// - **The browser's own menu is kept off it**, so a right click opens only its
 ///   own, which offers Cut, Copy and Paste in English.
 ///
@@ -217,32 +221,85 @@ class _CodeForgeEditorState extends State<CodeForgeEditor> {
             data: MediaQuery.of(context).copyWith(
               size: Size(constraints.maxWidth - widget.padding.right, constraints.maxHeight - widget.padding.bottom),
             ),
-            child: CodeForge(
+            child: _FocusListenerReclaimer(
               key: ValueKey((widget.controller, _generation)),
-              controller: widget.controller,
-              undoController: widget.controller.undo,
-              focusNode: widget.focusNode,
-              language: widget.highlight ? langPython : CodeForgeEditor._plain,
-              editorTheme: _styles.theme,
-              innerPadding: widget.padding,
-              tabSize: widget.controller.indentSize,
-              codeForgeFeatures: CodeForgeFeatures(
-                autoFocus: widget.autofocus,
-                useSpaceAsTab: true,
-                enableFolding: false,
-                enableMinimap: false,
-                enableGuideLines: false,
-                enableKeyboardSuggestions: false,
-                enableGutter: widget.lineNumbers,
+              node: widget.focusNode,
+              child: CodeForge(
+                controller: widget.controller,
+                undoController: widget.controller.undo,
+                focusNode: widget.focusNode,
+                language: widget.highlight ? langPython : CodeForgeEditor._plain,
+                editorTheme: _styles.theme,
+                innerPadding: widget.padding,
+                tabSize: widget.controller.indentSize,
+                codeForgeFeatures: CodeForgeFeatures(
+                  autoFocus: widget.autofocus,
+                  useSpaceAsTab: true,
+                  enableFolding: false,
+                  enableMinimap: false,
+                  enableGuideLines: false,
+                  enableKeyboardSuggestions: false,
+                  enableGutter: widget.lineNumbers,
+                ),
+                codeForgeStyling: _styles.styling,
+                scrollbarDecoration: const ScrollbarDecoration(showLineNumberIndicator: false),
               ),
-              codeForgeStyling: _styles.styling,
-              scrollbarDecoration: const ScrollbarDecoration(showLineNumberIndicator: false),
             ),
           ),
         ),
       ),
     ),
   );
+
+}
+
+/// Removes from [node], when it goes, every listener added to it in the frame
+/// it was mounted in: the one `code_forge` adds and never removes among them.
+///
+/// The window is a whole frame because the editor's own `Focus` is built at
+/// layout. Every other listener on the node is added by an ancestor, which is
+/// mounted or updated before this is. A listener removed twice is a no-op.
+/// It is disposed after [child], its children first, so no focus change can
+/// reach a listener of a disposed editor in between.
+class _FocusListenerReclaimer extends StatefulWidget {
+
+  final PreemptingFocusNode node;
+  final Widget child;
+
+  const _FocusListenerReclaimer({required this.node, required this.child, super.key});
+
+  @override
+  State<_FocusListenerReclaimer> createState() => _FocusListenerReclaimerState();
+
+}
+
+class _FocusListenerReclaimerState extends State<_FocusListenerReclaimer> {
+
+  /// The node the editor was built on, which it keeps even when given another.
+  late final PreemptingFocusNode _node = widget.node;
+
+  final List<VoidCallback> _added = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _node.listenerLog = _added;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _stopLogging());
+  }
+
+  @override
+  void dispose() {
+    _stopLogging();
+    _added.forEach(_node.removeListener);
+    super.dispose();
+  }
+
+  void _stopLogging() {
+    if (identical(_node.listenerLog, _added)) _node.listenerLog = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 
 }
 
