@@ -120,6 +120,10 @@ One workflow checks and builds the whole thing. `flutter pub get` first, because
 the codegen reads the package name from it, then `just build-rust-core`, then
 `cargo +stable fmt --check`, `clippy` and `test`.
 
+The runner has no fvm, only the SDK `setup-flutter` puts on the PATH. So the two
+recipes call `dart` where `CI` is `true`, which GitHub Actions sets, and
+`fvm dart` everywhere else.
+
 The Rust checks come **after** the build, not before: `lib.rs` declares
 `mod frb_generated`, so the crate does not compile until the codegen has written
 it.
