@@ -76,6 +76,8 @@ void main() {
           'an icon outline on its fill': (semantic.illustrationLine, semantic.illustrationFill),
           'an icon outline on the page': (semantic.illustrationLine, colors.background),
           'an icon outline on a card': (semantic.illustrationLine, colors.card),
+          // The dot on the bar's update mark, which says nothing else.
+          'the update dot on the bar': (colors.destructive, colors.background),
         };
 
         for (final MapEntry(key: name, value: pair) in graphics.entries) {

@@ -8,9 +8,10 @@ import 'package:i_can_code/views/components/app_button_row.dart';
 ///
 /// It hangs off the outermost Navigator, `OverlayHost`'s, so the barrier covers
 /// the bar as well as the page. The router's Navigator is below the bar.
-/// [wide] is for a dialog that holds a program or a file. A dialog that is not
-/// [dismissible] closes only through its own buttons: neither Escape nor a
-/// press beside it, which would throw away what was typed in it.
+/// [wide] is for a dialog that holds a program, a file or a long read. A
+/// dialog that is not [dismissible] closes only through its own buttons:
+/// neither Escape nor a press beside it, which would throw away what was typed
+/// in it.
 Future<T?> showAppDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,

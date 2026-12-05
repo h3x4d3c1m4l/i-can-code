@@ -230,6 +230,7 @@ class LessonScreenView extends ScreenViewBase<LessonScreenViewModel, LessonScree
       trailingTip: context.localizations.lessonScreen_tourProgress,
       // A lesson is read. This is the one screen the bar gets out of the way of.
       offersZen: true,
+      announcesUpdate: false,
       // Once per browser, not per lesson: every lesson has the same bar.
       barTourId: 'lesson',
       tours: [

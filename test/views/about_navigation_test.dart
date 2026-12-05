@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/routing/app_router.dart';
 import 'package:i_can_code/services/bootstrap_status.dart';
+import 'package:i_can_code/services/changelog/update_notice.dart';
 import 'package:i_can_code/services/color_vision_controller.dart';
 import 'package:i_can_code/services/editor_settings.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
@@ -59,6 +60,7 @@ void main() {
       ..registerSingleton<CodeDraftStore>(CodeDraftStore())
       ..registerSingleton<TourStore>(TourStore())
       ..registerSingleton<MobileBrowserWarning>(MobileBrowserWarning(applies: false))
+      ..registerSingleton<UpdateNotice>(UpdateNotice())
       ..registerSingleton<StartupProgress>(StartupProgress())
       // About asks the interpreter its version, which the stub cannot give.
       ..registerSingleton<PythonRuntime>(createPythonRuntime());

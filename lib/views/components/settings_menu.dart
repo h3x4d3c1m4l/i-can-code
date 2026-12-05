@@ -17,6 +17,7 @@ import 'package:i_can_code/services/vm/vm_image.dart';
 import 'package:i_can_code/theme/app_theme.dart';
 import 'package:i_can_code/views/components/app_button.dart';
 import 'package:i_can_code/views/components/app_dialog.dart';
+import 'package:i_can_code/views/components/changelog_dialog.dart';
 import 'package:i_can_code/views/components/debug_menu.dart';
 import 'package:i_can_code/views/components/header_icon_button.dart';
 import 'package:i_can_code/views/components/progress_transfer.dart';
@@ -159,6 +160,14 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
           ),
           FItemGroup(
             children: [
+              FItem(
+                title: Text(context.localizations.appHeader_changelog),
+                prefix: const Icon(FLucideIcons.scrollText),
+                onPress: () {
+                  unawaited(_controller.hide());
+                  unawaited(showChangelog(context));
+                },
+              ),
               FItem(
                 title: Text(context.localizations.appHeader_about),
                 prefix: const Icon(FLucideIcons.info),

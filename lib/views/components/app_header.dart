@@ -11,6 +11,7 @@ import 'package:i_can_code/views/components/settings_menu.dart';
 import 'package:i_can_code/views/components/shortened_tip.dart';
 import 'package:i_can_code/views/components/shrinking_trail.dart';
 import 'package:i_can_code/views/components/tour_target.dart';
+import 'package:i_can_code/views/components/update_mark.dart';
 
 /// One level of the trail in [AppHeader].
 class AppCrumb {
@@ -113,6 +114,10 @@ class AppHeaderConfig {
   /// What [trailing] does, in the introduction. Null leaves it out.
   final String? trailingTip;
 
+  /// Whether the bar points at the changelog after an update. Off on a screen
+  /// that is read, where a new mark beside the cog would only distract.
+  final bool announcesUpdate;
+
   const AppHeaderConfig({
     this.crumbs = const [],
     this.onTapHome,
@@ -124,6 +129,7 @@ class AppHeaderConfig {
     this.barTourId,
     this.tours = const [],
     this.trailingTip,
+    this.announcesUpdate = true,
   });
 
 }
@@ -178,12 +184,16 @@ class AppHeader extends StatelessWidget {
   /// The app's version, after the mark. See [AppHeaderConfig.version].
   final String? version;
 
+  /// See [AppHeaderConfig.announcesUpdate].
+  final bool announcesUpdate;
+
   const AppHeader({
     this.crumbs = const [],
     this.onTapHome,
     this.trailing,
     this.onHide,
     this.version,
+    this.announcesUpdate = true,
     super.key,
   });
 
@@ -243,6 +253,7 @@ class AppHeader extends StatelessWidget {
                   child: FadeThrough(child: _buildChrome(context)),
                 ),
                 const SizedBox(width: _gap),
+                UpdateMark(spacing: _gap, enabled: announcesUpdate),
                 const TourTarget(id: AppHeaderPart.settings, child: SettingsMenu()),
               ],
             ),

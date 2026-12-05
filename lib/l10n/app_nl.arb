@@ -659,5 +659,15 @@
   "folderDialog_save": "Opslaan",
   "folderDialog_delete": "Verwijderen",
   "folderDialog_deleteTitle": "{name} verwijderen?",
-  "folderDialog_deleteBody": "Het bestand is daarna weg, ook voor je programma's en de console. Dat kun je niet ongedaan maken."
+  "folderDialog_deleteBody": "Het bestand is daarna weg, ook voor je programma's en de console. Dat kun je niet ongedaan maken.",
+  "appHeader_changelog": "Wat is er nieuw",
+  "appHeader_updated": "Bijgewerkt: bekijk wat er nieuw is",
+  "changelog_title": "Wat is er nieuw",
+  "changelog_version": "Versie {version}",
+  "changelog_unreleased": "Nog niet uitgebracht",
+  "changelog_current": "jouw versie",
+  "changelog_loadFailed": "Het overzicht van wijzigingen kon niet worden geladen.",
+  "changelog_close": "Sluiten",
+  "changelog_since": "Dit is er nieuw sinds versie {version}, die je de vorige keer gebruikte.",
+  "changelog_showAll": "Alle versies"
 }

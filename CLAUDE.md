@@ -167,11 +167,12 @@ Rules it keeps:
 
 **Alt+B** (Option+B on a Mac) opens `DebugMenu`, **in release builds too**, so a simulation can be shown on the deployed site. The app is open source, so the key hides nothing. In a debug build the cog offers it as well, through `DebugMenu.opener`. It is a `HardwareKeyboard` handler rather than `Shortcuts`, because on a freshly opened page nothing has focus, and it matches the *physical* B because Option+B types "∫". **Alt and no other modifier**: ⌘⌥B is Chrome's bookmark manager on a Mac, and Alt+Shift+B moves to the bookmarks bar in Chrome and Edge. Firefox on Windows and Linux uses Alt+B as a menu access key (Bookmarks in English, *Bestand* in Dutch), and skips it because the page has already handled it.
 
-It offers five things:
+It offers six things:
 
 - "Colour vision" draws the whole window as protanopia, deuteranopia, tritanopia or achromatopsia (see below).
 - "Show tips again" clears `TourStore`. The current screen then offers its introduction again right away.
 - "Ask again" clears `MobileBrowserWarning`, which shows at the next start and only in a mobile browser.
+- "Pretend updated" shows the bar's update mark as if coming from two releases back, in memory only (see *Changelog*).
 - "Throw test error" throws an error nothing catches, only in a build that reports errors (see *Error reporting*).
 - "Feature toggles" switches each toggle the course names, and all of them off at once (see *Feature toggles*).
 
@@ -280,7 +281,7 @@ lib/theme/presets/thuas_palette.dart      # De Haagse Hogeschool's house style, 
 
 **Every rounded corner is a squircle.** Draw one with `squircle(radius)` from `shape_metrics.dart` and a `ShapeDecoration` — never `BoxDecoration.borderRadius`, which can only make a plain rounded rectangle. `kSquircleScale` converts the design's CSS radii to `ContinuousRectangleBorder`'s tighter curve; it is the one number to turn if corners look wrong. A continuous rectangle does **not** clamp an over-large radius — past half the shortest side it bows inward — so a small square tile uses `squircleOf(radius, size:)` instead.
 
-The **one** exception is the tick on a finished catalog tile (`CompletedBadge`), which is a `CircleBorder`. The rule is about corners, and that badge is a lamp: a flat disc lit by three stacked shadows — a tight core, a halo and a wide bloom, all at zero offset — because one shadow cannot make a glow. A small blur draws a ring around the badge and a large one thins the colour to nothing, most visibly on the dark card, where a translucent green barely lifts the surface under it. It carries no outline: one was tried and read as a second shape rather than as a crisper edge. It is not the neobrutalist hard offset shadow the preset leaves out either — that is a device of the whole style and would live in the shared metrics.
+The exceptions are two dots, each a `CircleBorder`: the tick on a finished catalog tile (`CompletedBadge`) and the dot on the bar's update mark (see *Changelog*). The rule is about corners, and that badge is a lamp: a flat disc lit by three stacked shadows — a tight core, a halo and a wide bloom, all at zero offset — because one shadow cannot make a glow. A small blur draws a ring around the badge and a large one thins the colour to nothing, most visibly on the dark card, where a translucent green barely lifts the surface under it. It carries no outline: one was tried and read as a second shape rather than as a crisper edge. It is not the neobrutalist hard offset shadow the preset leaves out either — that is a device of the whole style and would live in the shared metrics.
 
 Every number that badge draws with — its size, the tick and each layer of the glow — is a constant at the top of `CompletedBadge`, because the look is a matter of taste and nothing else reads them. The widget tests hold the *shape* of the thing (a circle, no outline, a glow that spreads and fades outward) and pin none of the values, so tuning one does not turn the suite red.
 
@@ -866,6 +867,14 @@ Things that are easy to get wrong:
 - **`LicenseCatalog.load` does not `await for` the registry.** That cancels on the first error, in the middle of the registry's `addStream`, and under a widget test's fake clock the cancel never completes.
 - **The test binding registers no licences.** `LicenseRegistry.licenses` is empty in a test until the test adds to it, so a test of the real texts reads `NOTICES.Z` out of the bundle.
 - **The screen links to the source**, `kSourceUrl`. MPL 2.0 has every build say where its source is.
+
+### Changelog
+
+`CHANGELOG.md` at the repository root is bundled as an asset, and `showChangelog` (`lib/views/components/changelog_dialog.dart`) shows it from two places: the cog's "Wat is er nieuw" and the bar's update mark. Its form is Keep a Changelog, which `parseChangelog` (`lib/services/changelog/`) reads: everything above the first `##` is left out, `## [Unreleased]` holds what has no version yet, and each `###` is a group. **A version bump moves the Unreleased entries under a heading of that version**, and `test/services/changelog_test.dart` fails while the version in `pubspec.yaml` has none.
+
+**The mark beside the cog says this browser last ran another version.** `UpdateNotice` stores the version under `app.lastVersion` and is loaded by the initialization screen, which writes this version back at once, so the mark is for the visit after an update and nothing later. It also keeps the version it found there, `previousVersion`, and while the mark is up the dialog opens on `releasesSince` that version, compared by number, with "Alle versies" for the rest. A first visit stores a version and shows nothing. Opening the changelog, from the mark or the cog, takes the mark away. It swallows its failures like `TourStore`, and clearing progress does not clear it. A screen that says `AppHeaderConfig.announcesUpdate: false` gets no mark, which today is only the lesson screen: a lesson is read, as with zen mode. The notice stays due for the next screen.
+
+**The mark is the sparkles icon with a red dot on its corner** (`UpdateMark`, `lib/views/components/`), because a plain icon button beside the cog read as one more control and was not noticed. The dot is `destructive`, ringed in the bar's `background` so it stands clear of the icon under it, and `theme_test` holds it at 3:1 against the bar. It is drawn over the button and lets the press through, and the dot says only that something is new, so a `HoverTip` says the rest.
 
 ### About
 

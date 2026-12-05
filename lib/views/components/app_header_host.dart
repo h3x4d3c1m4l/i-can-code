@@ -296,6 +296,7 @@ class _AppHeaderHostState extends State<AppHeaderHost> with _HostTour implements
                     trailing: config.trailing,
                     onHide: config.offersZen ? _hideBar : null,
                     version: config.version,
+                    announcesUpdate: config.announcesUpdate,
                   ),
                 ),
               ),

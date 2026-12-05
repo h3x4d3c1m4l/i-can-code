@@ -4,6 +4,7 @@ import 'package:i_can_code/app.dart';
 import 'package:i_can_code/app_info.dart';
 import 'package:i_can_code/routing/app_router.dart';
 import 'package:i_can_code/services/bootstrap_status.dart';
+import 'package:i_can_code/services/changelog/update_notice.dart';
 import 'package:i_can_code/services/color_vision_controller.dart';
 import 'package:i_can_code/services/editor_settings.dart';
 import 'package:i_can_code/services/error_reporting.dart';
@@ -67,6 +68,7 @@ void setupServices() {
     ..registerSingleton<TourStore>(TourStore())
     ..registerSingleton<FeatureToggles>(FeatureToggles())
     ..registerSingleton<MobileBrowserWarning>(MobileBrowserWarning())
+    ..registerSingleton<UpdateNotice>(UpdateNotice())
     ..registerSingleton<StartupProgress>(StartupProgress())
     ..registerSingleton<EditorSettings>(EditorSettings())
     ..registerSingleton<FolderStore>(FolderStore())

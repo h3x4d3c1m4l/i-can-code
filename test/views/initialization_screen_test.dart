@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/routing/app_router.dart';
 import 'package:i_can_code/services/bootstrap_status.dart';
+import 'package:i_can_code/services/changelog/update_notice.dart';
 import 'package:i_can_code/services/editor_settings.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
@@ -181,6 +182,7 @@ void _register({required bool applies, StartupProgress? startup}) {
     ..registerSingleton<CodeDraftStore>(CodeDraftStore())
     ..registerSingleton<TourStore>(TourStore())
     ..registerSingleton<MobileBrowserWarning>(MobileBrowserWarning(applies: applies))
+    ..registerSingleton<UpdateNotice>(UpdateNotice())
     ..registerSingleton<StartupProgress>(startup ?? StartupProgress());
 }
 

@@ -1152,5 +1152,37 @@
     }
   },
   "folderDialog_deleteBody": "The file is gone after this, for your programs and for the console. This cannot be undone.",
-  "@folderDialog_deleteBody": {}
+  "@folderDialog_deleteBody": {},
+  "appHeader_changelog": "What's new",
+  "@appHeader_changelog": {},
+  "appHeader_updated": "Updated: see what's new",
+  "@appHeader_updated": {},
+  "changelog_title": "What's new",
+  "@changelog_title": {},
+  "changelog_version": "Version {version}",
+  "@changelog_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "changelog_unreleased": "Not yet released",
+  "@changelog_unreleased": {},
+  "changelog_current": "your version",
+  "@changelog_current": {},
+  "changelog_loadFailed": "The list of changes could not be loaded.",
+  "@changelog_loadFailed": {},
+  "changelog_close": "Close",
+  "@changelog_close": {},
+  "changelog_since": "What's new since version {version}, the one you used last time.",
+  "@changelog_since": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "changelog_showAll": "All versions",
+  "@changelog_showAll": {}
 }

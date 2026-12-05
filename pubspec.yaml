@@ -77,6 +77,8 @@ flutter:
     - path: assets/icons.bin
       transformers:
         - package: i_can_code:bundle_icons
+    # Shown by the changelog dialog, from the cog and from the bar's update mark.
+    - CHANGELOG.md
 
     # Flutter's asset globbing is NOT recursive: every directory below must be
     # listed.

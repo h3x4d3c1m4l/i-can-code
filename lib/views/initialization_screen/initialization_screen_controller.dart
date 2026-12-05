@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:get_it/get_it.dart';
+import 'package:i_can_code/app_info.dart';
 import 'package:i_can_code/routing/app_router.dart';
 import 'package:i_can_code/routing/app_router.gr.dart';
 import 'package:i_can_code/services/bootstrap_status.dart';
+import 'package:i_can_code/services/changelog/update_notice.dart';
 import 'package:i_can_code/services/editor_settings.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
@@ -57,6 +59,8 @@ class InitializationScreenController extends ScreenControllerBase<Initialization
       await GetIt.I<TourStore>().load();
       // And this one: a warning shown twice costs the reader one press.
       await GetIt.I<MobileBrowserWarning>().load();
+      // And this one: a missed update notice costs nothing but the mark.
+      await GetIt.I<UpdateNotice>().load(appVersion);
       // Before the first catalog, which lists what the toggles let through. A
       // read that fails leaves every toggle off.
       await GetIt.I<FeatureToggles>().load();

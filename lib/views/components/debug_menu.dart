@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:forui/forui.dart';
 import 'package:get_it/get_it.dart';
+import 'package:i_can_code/app_info.dart';
+import 'package:i_can_code/services/changelog/changelog.dart';
+import 'package:i_can_code/services/changelog/update_notice.dart';
 import 'package:i_can_code/services/color_vision_controller.dart';
 import 'package:i_can_code/services/error_reporting.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
@@ -102,6 +106,7 @@ class _DebugPanel extends StatelessWidget {
     // Missing on the initialization screen, before the course is read.
     final course = GetIt.I.isRegistered<Course>() ? GetIt.I<Course>() : null;
     final toggles = GetIt.I.isRegistered<FeatureToggles>() ? GetIt.I<FeatureToggles>() : null;
+    final updateNotice = GetIt.I.isRegistered<UpdateNotice>() ? GetIt.I<UpdateNotice>() : null;
 
     return AppDialog(
       title: const Text('Debug'),
@@ -146,6 +151,22 @@ class _DebugPanel extends StatelessWidget {
               ),
             ),
             _DebugRow(
+              title: 'Update mark',
+              status: updateNotice?.due ?? false ? 'Showing beside the cog.' : 'Hidden: no update since the last start.',
+              control: AppButton(
+                tone: AppButtonTone.neutral,
+                icon: FLucideIcons.sparkles,
+                // In memory only, so a reload hides it again.
+                onPress: updateNotice == null || updateNotice.due
+                    ? null
+                    : () async {
+                        updateNotice.simulateUpdate(from: await _versionToPretendFrom());
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                child: const Text('Pretend updated'),
+              ),
+            ),
+            _DebugRow(
               title: 'Error reporting',
               status: kReportsErrors ? 'On: errors go to Sentry.' : 'Off: this build was given no Sentry DSN.',
               control: AppButton(
@@ -169,6 +190,21 @@ class _DebugPanel extends StatelessWidget {
     );
   }
 
+}
+
+/// A version two releases before the running one, so the changelog the mark
+/// opens has more than one release to show.
+Future<String> _versionToPretendFrom() async {
+  try {
+    final versions = [
+      for (final release in parseChangelog(await rootBundle.loadString(kChangelogAsset))) ?release.version,
+    ];
+    final current = versions.indexOf(appVersion ?? '');
+    if (versions.isNotEmpty) return versions[math.min(current < 0 ? 1 : current + 2, versions.length - 1)];
+  } on Object {
+    // Falls through to the oldest version there is.
+  }
+  return '0.0.0';
 }
 
 /// Every feature toggle, static or named by the course, each with what it
