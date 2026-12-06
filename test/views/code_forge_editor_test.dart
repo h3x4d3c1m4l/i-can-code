@@ -188,8 +188,8 @@ void main() {
   });
 
   testWidgets('leaves nothing of a replaced editor on its focus node', (tester) async {
-    // `code_forge` never removes the listener it adds to the node, which ran
-    // on a disposed editor at the next focus change and threw.
+    // `code_forge` 12.1.0 never removed the listener it adds to the node, which
+    // ran on a disposed editor at the next focus change and threw.
     final other = CodeEditingController(text: 'print(2)');
     addTearDown(other.dispose);
 

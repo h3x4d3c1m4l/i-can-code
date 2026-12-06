@@ -6,6 +6,16 @@ Every notable change to I Can Code. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Updated the code libraries the app is built on, for their latest fixes.
+
+### Fixed
+
+- The app could freeze or crash while drawing text in browsers that run its WebAssembly version.
+
 ## [0.19.1] - 2026-12-05
 
 ### Fixed

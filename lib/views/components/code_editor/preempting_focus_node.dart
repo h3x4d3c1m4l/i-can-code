@@ -24,20 +24,9 @@ class PreemptingFocusNode extends FocusNode {
   /// What the [Focus] built on this node attached.
   FocusOnKeyEventCallback? _attached;
 
-  /// While set, [addListener] also adds each listener here, so whoever set it
-  /// can remove what was added. `CodeForgeEditor` needs this: `code_forge`
-  /// adds a listener it never removes.
-  List<VoidCallback>? listenerLog;
-
   /// [preempt] runs in order, each only when the one before ignored the key.
   PreemptingFocusNode({required List<FocusOnKeyEventCallback> preempt, super.debugLabel})
     : _preempting = [...preempt];
-
-  @override
-  void addListener(VoidCallback listener) {
-    super.addListener(listener);
-    listenerLog?.add(listener);
-  }
 
   /// Adds [handler] after the ones given so far, ahead of the attached one.
   void addPreempting(FocusOnKeyEventCallback handler) => _preempting.add(handler);

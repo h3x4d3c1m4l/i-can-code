@@ -50,7 +50,7 @@ It sat at `^3.12.0` for a long time: Dart 3.13 dropped `final` on constructor pa
 
 Watch the same trap if a generator ever has to be held back again: `dart analyze` accepts code the compiler rejects, so **lint stays green while every build and test fails**. Verify a version bump with `fvm flutter test` and `fvm flutter build web`, never with `dart analyze` alone.
 
-The generators gate the analyzer version for each other, and the narrowest one wins. `mobx_codegen` capped `analyzer <13` until 2.7.8 widened it, which is what unblocked freezed 4.x, and 2.8.0 narrowed it again to `^13.3.0`. `theme_tailor 4.0.2` accepts analyzer 14, but `auto_route_generator 10.6.0` still caps it at `<14`, so the two hold `freezed` at 4.0.1 and `build_runner` at 2.16.1, which both want analyzer 14 from their next patch on. When a generator refuses to resolve, `fvm flutter pub get` names the package in the way.
+The generators gate the analyzer version for each other, and the narrowest one wins. `mobx_codegen` capped `analyzer <13` until 2.7.8 widened it to `<15`, which is what unblocked freezed 4.x, and 2.8.0 narrowed it again to `^13.3.0`. `auto_route_generator 10.7.0`, `freezed 4.0.2` and `build_runner 2.16.2` all require analyzer 14, so `mobx_codegen` is held back at 2.7.8: its generator is 2.8.0's but for one lint fix. `build_runner 2.17.1` wants `build` 5, which `auto_route_generator` and `mobx_codegen` both cap below, and 2.17.0 is retracted, so it stays at 2.16.2. When a generator refuses to resolve, `fvm flutter pub get` names the package in the way.
 
 ## Architecture
 
@@ -587,7 +587,7 @@ The warning was written for the editor before it, which on that path lost the sp
 
 ### The code editor
 
-**The editor is `code_forge`, and `CodeForgeEditor` (`lib/views/components/code_editor/`) is the workaround widget around it**, with `CodeEditorCard` as its one user. Its class comment lists what it undoes of `code_forge` 12.1.0, each read in its source:
+**The editor is `code_forge`, and `CodeForgeEditor` (`lib/views/components/code_editor/`) is the workaround widget around it**, with `CodeEditorCard` as its one user. Its class comment lists what it undoes of `code_forge` 12.2.0, each read in its source:
 
 - **Ctrl+Alt with a character and the paste shortcut go to the browser.** `code_forge` swallows every key held with Ctrl and Alt, which on Windows is AltGr and so `@`, `{` and `\` on many layouts, and it pastes from `navigator.clipboard`, which Safari and Firefox answer with a button to press on every paste. The browser's own paste arrives as one insertion, which `code_forge` takes as it is.
 - **Cmd and an arrow move the caret the Mac's way**, to the start or end of the line or of the code, on macOS only. `code_forge` reads Cmd as Ctrl, and its Ctrl bindings ask for Ctrl itself, so Cmd+Left moved one character. Cmd+Backspace is still `code_forge`'s, and deletes one character.
