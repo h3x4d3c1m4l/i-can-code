@@ -2694,36 +2694,6 @@ void main() {
     });
   });
 
-  group('matchesPrediction', () {
-    test('a prediction that says the same thing matches', () {
-      expect(matchesPrediction('Hallo\n42', 'Hallo\n42\n'), isTrue);
-    });
-
-    test('the newline print leaves behind is not a mistake', () {
-      // Every print() ends its line, and no student can deliberately type a
-      // trailing newline into a box. Nor can they see the trailing spaces a
-      // keyboard leaves.
-      expect(matchesPrediction('Hallo', 'Hallo\n'), isTrue);
-      expect(matchesPrediction('Hallo  \n\n', 'Hallo\n'), isTrue);
-      expect(matchesPrediction('\nHallo\n', 'Hallo\n'), isTrue);
-    });
-
-    test('everything else counts, because that is the exercise', () {
-      // The space print() puts between two arguments is the whole point of the
-      // step that ships; quotes and case are what the lesson before it taught.
-      expect(matchesPrediction('Hallo42', 'Hallo 42\n'), isFalse);
-      expect(matchesPrediction('hallo', 'Hallo\n'), isFalse);
-      expect(matchesPrediction('"42"', '42\n'), isFalse);
-      // A line short is a different answer, not a near miss.
-      expect(matchesPrediction('Hallo', 'Hallo\n42\n'), isFalse);
-    });
-
-    test('a blank line *inside* the output is kept', () {
-      expect(matchesPrediction('a\n\nb', 'a\n\nb\n'), isTrue);
-      expect(matchesPrediction('a\nb', 'a\n\nb\n'), isFalse);
-    });
-  });
-
   group('PredictionVerdict', () {
     Widget verdict({required String prediction, required String output, String? explanation}) => _host(
       PredictionVerdict(

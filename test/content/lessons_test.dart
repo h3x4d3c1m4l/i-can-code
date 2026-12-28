@@ -270,6 +270,10 @@ void _holdsTheRules(Lesson lesson) {
     expect(section.prose, isNot(contains('```metadata')), reason: 'metadata must not reach the reader');
     expect(section.prose, isNot(contains('-validator')), reason: 'validators must never be rendered');
   }
+
+  for (final question in lesson.quiz) {
+    expect(question.title, isNotEmpty, reason: 'a question\'s heading is the question');
+  }
 }
 
 /// Holds one translation to another. Progress, starters, icons and emoji are
@@ -309,4 +313,13 @@ void _describesTheSameLesson(Lesson lesson, Lesson first, {required String why})
   expect(lesson.runtime, first.runtime, reason: why);
   expect(lesson.sections.map((s) => s.requires), first.sections.map((s) => s.requires), reason: why);
   expect(lesson.requires, first.requires, reason: why);
+  // A quiz score is kept per lesson and not per language, so every translation
+  // asks the same questions for the same kind of answer, about the same steps.
+  expect(lesson.quiz.map((q) => q.id), first.quiz.map((q) => q.id), reason: why);
+  expect(lesson.quiz.map((q) => q.kind), first.quiz.map((q) => q.kind), reason: why);
+  expect(lesson.quiz.map((q) => q.about), first.quiz.map((q) => q.about), reason: why);
+  // The choices are dealt by the question's id, so the right one only lands in
+  // the same place in every language when it is written in the same place.
+  expect(lesson.quiz.map((q) => q.choices.length), first.quiz.map((q) => q.choices.length), reason: why);
+  expect(lesson.quiz.map((q) => q.rightChoice), first.quiz.map((q) => q.rightChoice), reason: why);
 }

@@ -101,6 +101,21 @@ void _listSections(Lesson lesson) {
     final files = section.files.isEmpty ? '' : '   [${section.files.keys.join(', ')}]';
     stdout.writeln('  $index  ${section.kind.name.padRight(16)} ${section.title}$optional$runnable$files');
   }
+  if (lesson.hasQuiz) {
+    stdout
+      ..writeln()
+      ..writeln('End quiz:');
+    for (final question in lesson.quiz) {
+      final right = switch (question.kind) {
+        QuizKind.choice => question.choices[question.rightChoice!],
+        QuizKind.answer => question.accepted.join(' | '),
+      };
+      final about = question.about == null ? '' : '   (about ${question.about})';
+      stdout
+        ..writeln('  ${question.id}  ${question.kind.type.padRight(12)} ${question.title}$about')
+        ..writeln('      right: $right');
+    }
+  }
   stdout
     ..writeln()
     ..writeln('Run one with:  dart run tool/try_lesson.dart <lesson.md> <section> --code \'print("hi")\'');

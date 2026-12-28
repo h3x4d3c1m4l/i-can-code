@@ -43,6 +43,15 @@ void main() {
 
         expect(kinds, unorderedEquals(SectionKind.values));
       });
+
+      test('one shows every quiz question type there is', () {
+        final kinds = files
+            .expand((file) => Lesson.parse(file.readAsStringSync()).quiz)
+            .map((question) => question.kind)
+            .toSet();
+
+        expect(kinds, unorderedEquals(QuizKind.values));
+      });
     });
 
     test('code blocks come through unescaped, ready to run', () {
@@ -50,8 +59,8 @@ void main() {
       final validators = lesson.sections.map((s) => s.validator).nonNulls;
 
       expect(validators, isNotEmpty);
-      // What `encodeHtml: false` buys: the markdown package would otherwise hand
-      // CPython `print(&quot;hi&quot;)`, which fails at runtime rather than here.
+      // The parser reads lines and escapes nothing. One that escaped HTML would
+      // hand CPython `print(&quot;hi&quot;)`, which fails at runtime rather than here.
       // Both quote forms, because a validator uses whichever the message needs.
       expect(validators.every((v) => !v.contains('&quot;') && !v.contains('&#39;')), isTrue);
       expect(validators.first, contains('"'));
@@ -1036,9 +1045,131 @@ void main() {
     });
   });
 
+  group('an end quiz', () {
+    const head =
+        '# T\n\n```metadata\nid: x\n```\n\n## S\n\n```metadata\ntype: info\nid: s\nemoji: 📖\n```\n\nprose\n\n';
+    String quiz(String body) => '$head# Eindquiz\n\n$body';
+    String question({String type = 'quiz-choice', String id = 'q', String meta = '', String blocks = ''}) =>
+        '## Q $id\n\n```metadata\ntype: $type\nid: $id\n$meta```\n\n$blocks';
+    const choices = '```choices\n- een\n* twee\n- drie\n- vier\n```\n\n';
+
+    test('is read from under the second `#` heading, apart from the steps', () {
+      final lesson = Lesson.parse(quiz(question(blocks: choices)));
+      final q = lesson.quiz.single;
+
+      expect(lesson.hasQuiz, isTrue);
+      expect(lesson.stepCount, 1, reason: 'a question is no step');
+      // The heading does not end up at the bottom of the last step.
+      expect(lesson.sections.single.prose, 'prose');
+      expect(q.kind, QuizKind.choice);
+      expect(q.title, 'Q q');
+      expect(q.choices, ['een', 'twee', 'drie', 'vier']);
+      expect(q.rightChoice, 1);
+    });
+
+    test('a lesson without one has none', () {
+      expect(Lesson.parse(head).hasQuiz, isFalse);
+    });
+
+    test('a quiz-answer takes every line of its `answer` block, and nothing looser', () {
+      final q = Lesson.parse(quiz(question(type: 'quiz-answer', blocks: '```answer\n6\nzes\n```\n'))).quiz.single;
+
+      expect(q.accepted, ['6', 'zes']);
+      expect(q.rightChoice, isNull);
+      expect(q.accepts('zes'), isTrue);
+      expect(q.accepts('6  '), isTrue, reason: 'trailing spaces are invisible in a field');
+      expect(q.accepts('Zes'), isFalse);
+      expect(q.accepts('"6"'), isFalse);
+    });
+
+    test('keeps code to read in the prose and the explanation apart', () {
+      final q = Lesson.parse(
+        quiz(
+          question(
+            blocks: 'Hoe vaak?\n\n```python\nfor i in range(3):\n    print("hoi")\n```\n\n$choices'
+                '```explanation\n`range(3)` telt 0, 1 en 2.\n```\n',
+          ),
+        ),
+      ).quiz.single;
+
+      expect(q.prose, 'Hoe vaak?\n\n```python\nfor i in range(3):\n    print("hoi")\n```');
+      expect(q.explanation, '`range(3)` telt 0, 1 en 2.');
+    });
+
+    test('an `about` names the step the results link to', () {
+      expect(Lesson.parse(quiz(question(meta: 'about: s\n', blocks: choices))).quiz.single.about, 's');
+    });
+
+    test('an `about` naming a step this version leaves out links nowhere', () {
+      final lesson = Lesson.parse(
+        '# T\n\n```metadata\nid: x\n```\n\n## S\n\n```metadata\ntype: info\nid: s\n```\n\nprose\n\n'
+        '## W\n\n```metadata\nid: window\nruntime: tkinter\ntype: window-exercise\n```\n\n'
+        '# Eindquiz\n\n${question(meta: 'about: window\n', blocks: choices)}',
+      );
+
+      expect(lesson.quiz.single.about, isNull);
+    });
+
+    for (final (reason, source, why) in [
+      ('a third `#` heading', '${quiz(question(blocks: choices))}# Nog een\n', 'third `#`'),
+      ('text before the first question', quiz('Succes!\n\n${question(blocks: choices)}'), 'before its first'),
+      ('a heading with no questions under it', quiz(''), 'no `##` questions'),
+      ('a question with no metadata', quiz('## Q\n\n$choices'), 'no `metadata`'),
+      ('a question with no id', quiz('## Q\n\n```metadata\ntype: quiz-choice\n```\n\n$choices'), 'no `id`'),
+      ('a step type in the quiz', quiz(question(type: 'info')), 'the type "info"'),
+      ('an unknown question type', quiz(question(type: 'quiz-essay')), 'the type "quiz-essay"'),
+      ('a key a question does not take', quiz(question(meta: 'emoji: 🧠\n', blocks: choices)), '`emoji`'),
+      ('two questions with one id', quiz(question(blocks: choices) + question(blocks: choices)), 'two questions'),
+      ('an `about` that names no step', quiz(question(meta: 'about: nope\n', blocks: choices)), '"nope"'),
+      ('a quiz-choice with no `choices`', quiz(question()), 'no `choices`'),
+      ('a quiz-choice with an `answer`', quiz(question(blocks: '$choices```answer\n2\n```\n')), 'carries an `answer`'),
+      ('a quiz-answer with no `answer`', quiz(question(type: 'quiz-answer')), 'no `answer`'),
+      (
+        'a quiz-answer with `choices`',
+        quiz(question(type: 'quiz-answer', blocks: '$choices```answer\n2\n```\n')),
+        'carries a `choices`',
+      ),
+      ('an empty `answer`', quiz(question(type: 'quiz-answer', blocks: '```answer\n\n```\n')), 'empty `answer`'),
+      ('no right choice', quiz(question(blocks: '```choices\n- een\n- twee\n```\n')), 'no choice right'),
+      ('two right choices', quiz(question(blocks: '```choices\n* een\n* twee\n```\n')), 'more than one'),
+      ('a single choice', quiz(question(blocks: '```choices\n* een\n```\n')), 'at least 2'),
+      ('a choice with no marker', quiz(question(blocks: '```choices\n* een\ntwee\n```\n')), 'neither'),
+      ('the same choice twice', quiz(question(blocks: '```choices\n* een\n- een\n```\n')), 'twice'),
+      (
+        'a block a question cannot have',
+        quiz(question(blocks: '$choices```python-assignment\n```\n')),
+        'python-assignment',
+      ),
+      (
+        'a quiz type among the steps',
+        '# T\n\n```metadata\nid: x\n```\n\n${question(blocks: choices)}',
+        'Section "Q q" is a quiz-choice',
+      ),
+      ('`choices` on a step', '$head$choices', 'only a question'),
+      (
+        'a quiz in a project',
+        '# T\n\n```metadata\nid: x\nlayout: project\nruntime: microbit\n```\n\n'
+            '## A\n\n```metadata\nid: a\ntype: task\n```\n\nprose\n\n```done-when\nHet werkt.\n```\n\n'
+            '# Eindquiz\n\n${question(blocks: choices)}',
+        'project',
+      ),
+    ]) {
+      test(
+        'rejects $reason',
+        () => expect(
+          () => Lesson.parse(source),
+          throwsA(isA<FormatException>().having((error) => error.message, 'message', contains(why))),
+        ),
+      );
+    }
+  });
+
   test('every value of a metadata key reads back from how a lesson file writes it', () {
     for (final kind in SectionKind.values) {
       expect(SectionKind.parse(kind.type), kind);
+    }
+    for (final kind in QuizKind.values) {
+      expect(QuizKind.tryParse(kind.type), kind);
     }
     for (final runtime in LessonRuntime.values) {
       expect(LessonRuntime.parse(runtime.runtime), runtime);

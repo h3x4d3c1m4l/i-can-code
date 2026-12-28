@@ -1,8 +1,8 @@
 # Sample lessons
 
-One file per section type, plus one per block that several types may carry. Each
-is a **complete, parseable lesson** rather than a fragment, so every one of them
-can be run through the real harness:
+One file per section type, plus one per block that several types may carry, and
+one for the end quiz. Each is a **complete, parseable lesson** rather than a
+fragment, so every one of them can be run through the real harness:
 
 ```bash
 fvm dart run tool/try_lesson.dart docs/samples/exercise.md           # list its sections
@@ -23,6 +23,7 @@ fvm dart run tool/try_lesson.dart docs/samples/predict-output.md 0   # see the a
 | [stdin.md](stdin.md) | `exercise`, `predict-output` | A `stdin` block on each: what the program reads when it calls `input()` |
 | [file.md](file.md) | `exercise`, `predict-output` | A `file` block on each: a CSV beside the program, read with `csv`, and a step that writes one |
 | [pytest.md](pytest.md) | `exercise` | `run: pytest` with `file:` and `file` blocks holding modules: the student writes tests that catch mutants, and code that passes given tests |
+| [end-quiz.md](end-quiz.md) | `info`, `quiz-choice`, `quiz-answer` | An end quiz under the lesson's second `#` heading: `choices` with the right one marked, an `answer` with two spellings, an `explanation` and `about` |
 
 **These are documentation, not content.** They live here rather than under
 `assets/lessons/`, which is the only directory the app discovers, so nothing here

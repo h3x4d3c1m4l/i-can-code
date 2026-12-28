@@ -1,3 +1,4 @@
+import 'package:i_can_code/services/lessons/answer_match.dart';
 import 'package:i_can_code/services/lessons/course_icon.dart';
 import 'package:yaml/yaml.dart';
 
@@ -164,6 +165,29 @@ enum LessonLayout {
     (layout) => layout.layout == value,
     orElse: () => throw FormatException('Unknown layout "$value".'),
   );
+
+}
+
+/// What a question of a lesson's end quiz asks for, from the question's `type`.
+///
+/// Kept apart from [SectionKind] because a question is no step: a type of one
+/// is refused where the other belongs, so a question cannot end up among the
+/// steps or a step in the quiz.
+enum QuizKind {
+
+  /// Pick the one right answer out of the question's `choices`.
+  choice('quiz-choice'),
+
+  /// Type a short answer, held against the question's `answer` block.
+  answer('quiz-answer');
+
+  /// What a lesson file calls it, in a question's `type`.
+  final String type;
+
+  const QuizKind(this.type);
+
+  /// The kind [value] names, or null where it names none.
+  static QuizKind? tryParse(String value) => values.where((kind) => kind.type == value).firstOrNull;
 
 }
 
@@ -344,6 +368,64 @@ class LessonSection {
 
 }
 
+/// One question of a lesson's end quiz: one `##` section under the lesson's
+/// second `#` heading.
+///
+/// Not a [LessonSection]. It is no step, so it counts towards no
+/// [Lesson.stepCount], keeps no progress and has no address of its own.
+class QuizQuestion {
+
+  /// Shared by every translation of the lesson, like [LessonSection.id].
+  final String id;
+
+  /// The `##` heading, which is the question itself.
+  final String title;
+
+  final QuizKind kind;
+
+  /// What stands under the question, as markdown source. Plain fenced blocks
+  /// stay in, so a question can show code to read.
+  final String prose;
+
+  /// The options of a [QuizKind.choice] question, as the author wrote them and
+  /// in that order. Inline markdown. Empty on a [QuizKind.answer] question.
+  final List<String> choices;
+
+  /// Which of [choices] is right. Null on a [QuizKind.answer] question.
+  final int? rightChoice;
+
+  /// Every answer a [QuizKind.answer] question takes, one per line of its
+  /// `answer` block. Empty on a [QuizKind.choice] question.
+  final List<String> accepted;
+
+  /// Why the right answer is right, shown with the results. Inline markdown.
+  /// Null when the author wrote none.
+  final String? explanation;
+
+  /// The step this question is about, by [LessonSection.id], which the results
+  /// link to. Null when the question names none, or names a step this version
+  /// leaves out (see [LessonRuntime.readyIn]).
+  final String? about;
+
+  const QuizQuestion({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.prose,
+    this.choices = const [],
+    this.rightChoice,
+    this.accepted = const [],
+    this.explanation,
+    this.about,
+  });
+
+  /// Whether [typed] is one of the [accepted] answers, held the way a
+  /// prediction is (see [matchesAnswer]). Always false on a [QuizKind.choice]
+  /// question.
+  bool accepts(String typed) => accepted.any((answer) => matchesAnswer(typed, answer));
+
+}
+
 /// One lesson: a single markdown file, in one locale. Metadata, prose, starter
 /// code and hidden validators all live in that file. See
 /// `docs/lesson-format.md`.
@@ -399,6 +481,11 @@ class Lesson {
   /// run, and [Course.load] leaves such a lesson out.
   final List<LessonSection> sections;
 
+  /// The questions of the lesson's end quiz, from the `##` sections under its
+  /// second `#` heading. Empty when the lesson has none, and always on a
+  /// project.
+  final List<QuizQuestion> quiz;
+
   const Lesson({
     required this.id,
     required this.title,
@@ -410,12 +497,15 @@ class Lesson {
     this.feature,
     this.requires = const [],
     required this.sections,
+    this.quiz = const [],
   });
 
   /// How many steps the student walks through.
   int get stepCount => sections.length;
 
   bool get isProject => layout == LessonLayout.project;
+
+  bool get hasQuiz => quiz.isNotEmpty;
 
   /// Parses [source], one lesson file.
   ///
@@ -468,6 +558,139 @@ class Lesson {
     SectionRun? sectionRun;
     String? sectionFile;
     int? sectionMaxLines;
+
+    // The end quiz: every `##` under the lesson's second `#` heading. The steps
+    // are all read by then, so a question's `about` is checked as it is read.
+    var inQuiz = false;
+    final quiz = <QuizQuestion>[];
+    // The ids of steps left out for their runtime, which a question may still
+    // be about.
+    final leftOut = <String>{};
+    String? questionTitle;
+    String? questionId;
+    QuizKind? questionKind;
+    String? questionAbout;
+    var questionProse = <String>[];
+    (List<String>, int)? choices;
+    List<String>? accepted;
+    String? questionExplanation;
+
+    void flushQuestion() {
+      final heading = questionTitle;
+      if (heading == null) return;
+      if (questionKind == null) {
+        throw FormatException('Question "$heading" has no `metadata` block declaring its type.');
+      }
+      if (questionId == null) throw FormatException('Question "$heading" declares no `id`.');
+      if (quiz.any((question) => question.id == questionId)) {
+        throw FormatException('The end quiz has two questions with the id "$questionId".');
+      }
+      switch (questionKind!) {
+        case QuizKind.choice:
+          if (choices == null) {
+            throw FormatException('Question "$heading" is a quiz-choice but has no `choices` block.');
+          }
+          if (accepted != null) {
+            throw FormatException('Question "$heading" is a quiz-choice but carries an `answer` block.');
+          }
+        case QuizKind.answer:
+          if (accepted == null) {
+            throw FormatException('Question "$heading" is a quiz-answer but has no `answer` block.');
+          }
+          if (choices != null) {
+            throw FormatException('Question "$heading" is a quiz-answer but carries a `choices` block.');
+          }
+      }
+      quiz.add(
+        QuizQuestion(
+          id: questionId!,
+          title: heading,
+          kind: questionKind!,
+          prose: questionProse.join('\n').trim(),
+          choices: choices?.$1 ?? const [],
+          rightChoice: choices?.$2,
+          accepted: accepted ?? const [],
+          explanation: questionExplanation,
+          about: questionAbout,
+        ),
+      );
+      questionTitle = null;
+      questionId = null;
+      questionKind = null;
+      questionAbout = null;
+      questionProse = <String>[];
+      choices = null;
+      accepted = null;
+      questionExplanation = null;
+    }
+
+    void readQuestionMeta(YamlMap meta, String question) {
+      for (final key in meta.keys) {
+        if (key != 'type' && key != 'id' && key != 'about') {
+          throw FormatException(
+            'Question "$question" declares `$key`; a question takes a `type`, an `id` and an `about`.',
+          );
+        }
+      }
+      final type = meta['type'];
+      if (type is! String) throw FormatException('Question "$question" declares no `type`.');
+      questionKind = QuizKind.tryParse(type.trim()) ??
+          (throw FormatException(
+            'Question "$question" declares the type "$type"; a question of the end quiz is quiz-choice or quiz-answer.',
+          ));
+      final questionKey = meta['id'];
+      if (questionKey is! String || questionKey.trim().isEmpty) {
+        throw FormatException('Question "$question" declares no `id`.');
+      }
+      questionId = questionKey.trim();
+      final about = meta['about'];
+      if (about == null) return;
+      if (about is! String || about.trim().isEmpty) {
+        throw FormatException('Question "$question" declares an `about` that is not the id of a step.');
+      }
+      final step = about.trim();
+      if (sections.any((section) => section.id == step)) {
+        questionAbout = step;
+      } else if (!leftOut.contains(step)) {
+        throw FormatException('Question "$question" is `about` "$step", which is the id of no step in the lesson.');
+      }
+    }
+
+    void readQuizBlock(_Fence fence, List<String> body, String line) {
+      final question = questionTitle;
+      if (question == null) {
+        throw FormatException('The end quiz has a ${line.trim()} block before its first `##` question.');
+      }
+      switch (fence.role) {
+        case _BlockRole.metadata:
+          final meta = loadYaml(body.join('\n'));
+          if (meta is! YamlMap) {
+            throw FormatException('Question "$question" has a `metadata` block that is not a mapping.');
+          }
+          readQuestionMeta(meta, question);
+        case _BlockRole.choices:
+          if (choices != null) throw FormatException('Question "$question" has two `choices` blocks.');
+          choices = _parseChoices(body, question);
+        case _BlockRole.answer:
+          if (accepted != null) throw FormatException('Question "$question" has two `answer` blocks.');
+          accepted = _codeLines(body);
+          if (accepted!.isEmpty) throw FormatException('Question "$question" declares an empty `answer` block.');
+        case _BlockRole.explanation:
+          final text = body.join('\n').trim();
+          if (text.isEmpty) throw FormatException('Question "$question" declares an empty `explanation` block.');
+          questionExplanation = text;
+        case _BlockRole.sample:
+          questionProse
+            ..add(line)
+            ..addAll(body)
+            ..add(fence.marker);
+        default:
+          throw FormatException(
+            'Question "$question" carries a ${line.trim()} block. A question holds prose, code to read, `choices` or '
+            'an `answer`, and an `explanation`.',
+          );
+      }
+    }
 
     void clearSection() {
       sectionKind = null;
@@ -679,6 +902,11 @@ class Lesson {
         }
         if (!closed) throw FormatException('Unclosed ``` block starting at line ${i + 1}.');
 
+        if (inQuiz) {
+          readQuizBlock(fence, body, line);
+          continue;
+        }
+
         switch (fence.role) {
           case _BlockRole.metadata:
             final meta = loadYaml(body.join('\n'));
@@ -732,10 +960,20 @@ class Lesson {
               // Before the type, which a step for another runtime may name in
               // words this version does not know yet.
               sectionRuntime = _readRuntime(meta, 'Section "$sectionTitle"') ?? runtime;
-              if (!sectionRuntime!.readyIn(layout)) continue;
+              if (!sectionRuntime!.readyIn(layout)) {
+                final leftOutId = meta['id'];
+                if (leftOutId is String) leftOut.add(leftOutId.trim());
+                continue;
+              }
 
               final type = meta['type'] as String?;
               if (type == null) throw FormatException('Section "$sectionTitle" declares no `type`.');
+              if (QuizKind.tryParse(type) != null) {
+                throw FormatException(
+                  'Section "$sectionTitle" is a $type, which only a question of the end quiz is. The quiz starts at '
+                  'the lesson\'s second `#` heading.',
+                );
+              }
               sectionKind = SectionKind.parse(type);
               sectionId = meta['id'] as String?;
               final emoji = meta['emoji'];
@@ -813,6 +1051,11 @@ class Lesson {
               throw const FormatException('A `pairs` block belongs to a section, not to the lesson.');
             }
             pairs = _parsePairs(body, sectionTitle);
+          case _BlockRole.choices || _BlockRole.answer:
+            throw FormatException(
+              '${sectionTitle == null ? 'The lesson' : 'Section "$sectionTitle"'} carries a ${line.trim()} block, '
+              'which only a question of the end quiz has. The quiz starts at the lesson\'s second `#` heading.',
+            );
           case _BlockRole.sample:
             // A worked example. Put the fence back so the renderer still sees
             // a code block.
@@ -824,16 +1067,41 @@ class Lesson {
         continue;
       }
 
-      if (line.startsWith('# ') && title == null) {
-        title = line.substring(2).trim();
+      if (line.startsWith('# ')) {
+        if (title == null) {
+          title = line.substring(2).trim();
+          continue;
+        }
+        if (inQuiz) {
+          throw FormatException(
+            'The lesson has a third `#` heading, "${line.substring(2).trim()}". The first is its title, and the '
+            'second starts its end quiz.',
+          );
+        }
+        flush();
+        sectionTitle = null;
+        inQuiz = true;
         continue;
       }
       if (line.startsWith('## ')) {
+        if (inQuiz) {
+          flushQuestion();
+          questionTitle = line.substring(3).trim();
+          continue;
+        }
         flush();
         sectionTitle = line.substring(3).trim();
         continue;
       }
 
+      if (inQuiz) {
+        if (questionTitle != null) {
+          questionProse.add(line);
+        } else if (line.trim().isNotEmpty) {
+          throw FormatException('The end quiz has text before its first `##` question: "${line.trim()}".');
+        }
+        continue;
+      }
       if (sectionTitle == null) {
         // Between the title and the first section: the lesson's subtitle.
         if (title != null && subtitle == null && line.trim().isNotEmpty) subtitle = line.trim();
@@ -842,6 +1110,7 @@ class Lesson {
       }
     }
     flush();
+    flushQuestion();
 
     if (id == null) throw const FormatException('The lesson has no document-level `metadata` block with an `id`.');
     if (title == null) throw const FormatException('The lesson has no `#` title.');
@@ -852,6 +1121,10 @@ class Lesson {
     if (layout == LessonLayout.project && lessonRequires != null) {
       throw const FormatException('The lesson is a project and declares a `requires`; a project puts it on a task.');
     }
+    if (layout == LessonLayout.project && inQuiz) {
+      throw const FormatException('The lesson is a project and has an end quiz; a project has none.');
+    }
+    if (inQuiz && quiz.isEmpty) throw const FormatException('The lesson\'s end quiz has no `##` questions.');
 
     return Lesson(
       id: id,
@@ -864,6 +1137,7 @@ class Lesson {
       feature: feature,
       requires: lessonRequires ?? const [],
       sections: sections,
+      quiz: quiz,
     );
   }
 
@@ -975,6 +1249,42 @@ class Lesson {
     flush();
 
     return pairs;
+  }
+
+  /// Reads a `choices` block: one choice per line, after `- ` when it is wrong
+  /// and `* ` when it is the right one, the two ways markdown writes a list item.
+  /// Returns the choices and which of them is right.
+  static (List<String>, int) _parseChoices(List<String> body, String question) {
+    final choices = <String>[];
+    int? right;
+
+    for (final line in body) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      final marker = trimmed.length > 1 && trimmed[1] == ' ' ? trimmed[0] : null;
+      if (marker != '-' && marker != '*') {
+        throw FormatException(
+          'Question "$question" has the choice "$trimmed", which starts with neither `- ` for a wrong one nor `* ` '
+          'for the right one.',
+        );
+      }
+      final text = trimmed.substring(2).trim();
+      if (text.isEmpty) throw FormatException('Question "$question" has an empty choice.');
+      // Two tiles saying the same thing, one right and one wrong, cannot be told apart.
+      if (choices.contains(text)) throw FormatException('Question "$question" has the choice "$text" twice.');
+      if (marker == '*') {
+        if (right != null) throw FormatException('Question "$question" marks more than one choice right.');
+        right = choices.length;
+      }
+      choices.add(text);
+    }
+
+    if (choices.length < 2) {
+      throw FormatException('Question "$question" has ${choices.length} choice(s); a question needs at least 2.');
+    }
+    if (right == null) throw FormatException('Question "$question" marks no choice right; put `* ` before it.');
+
+    return (choices, right);
   }
 
   static final RegExp _fileName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
@@ -1113,6 +1423,8 @@ enum _BlockRole {
   file,
   pairs,
   doneWhen,
+  choices,
+  answer,
   sample,
 }
 
@@ -1173,6 +1485,13 @@ class _Fence {
     // Prose about the program again, like `explanation`.
     if (declared == 'done-when') {
       return _Fence(marker: marker, role: _BlockRole.doneWhen, language: null);
+    }
+    // What a quiz question offers and what it takes: words, not code.
+    if (declared == 'choices') {
+      return _Fence(marker: marker, role: _BlockRole.choices, language: null);
+    }
+    if (declared == 'answer') {
+      return _Fence(marker: marker, role: _BlockRole.answer, language: null);
     }
     for (final (suffix, role) in const [
       ('-assignment', _BlockRole.assignment),

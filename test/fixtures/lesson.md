@@ -141,3 +141,41 @@ if program.calls("print").with_any_args("42"):
 if output != "The answer is:\n42\nDone!":
     raise Exception("First `The answer is:`, then `42`, then `Done!`.")
 ```
+
+# Final quiz
+
+## How many lines does this print?
+
+```metadata
+type: quiz-choice
+id: count-lines
+about: showing-text
+```
+
+```python
+print("Hello")
+print(42)
+```
+
+```choices
+- 1
+* 2
+- 3
+- 4
+```
+
+```explanation
+Every `print` writes one line.
+```
+
+## What does `print(6 * 7)` show?
+
+```metadata
+type: quiz-answer
+id: multiply
+about: printing-values
+```
+
+```answer
+42
+```

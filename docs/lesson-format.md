@@ -230,6 +230,9 @@ if "print(" not in code:
 | `file <name>` | A file beside the program, by that name. Shown to the student. See below. |
 | `done-when` | What a project's task looks like once it works. See *`layout: project`*. |
 | `pairs` | What a `match-pairs` step's board holds. See below. |
+| A second `#` heading | Starts the lesson's **end quiz**, where every `##` is a question. Optional. See *A second `#` — the end quiz*. |
+| `choices` | The options of a `quiz-choice` question, the right one marked. |
+| `answer` | The answers a `quiz-answer` question takes, one per line. |
 | Any other fenced block | A worked example, rendered as part of the prose. |
 
 ### Every section needs an `id`
@@ -645,6 +648,89 @@ Beside the blocks is the editor, and what sits under it depends on the runtime:
   opened. A build of the app without the machine says so in place of the
   download, as the Tkinter page does.
 
+## A second `#` — the end quiz
+
+A lesson MAY end in a quiz about what it taught. Everything under the lesson's
+second `#` heading is its end quiz, and every `##` under that heading is one
+question. `docs/samples/end-quiz.md` has one of each type.
+
+````markdown
+# Eindquiz
+
+## Hoe vaak print deze code `hoi`?
+
+```metadata
+type: quiz-choice
+id: range-stap
+about: range
+```
+
+```python
+for i in range(2, 8, 2):
+    print("hoi")
+```
+
+```choices
+- 2 keer
+* 3 keer
+- 4 keer
+- 6 keer
+```
+
+```explanation
+`range(2, 8, 2)` geeft 2, 4 en 6. Bij 8 stopt hij al.
+```
+
+## Wat geeft `len("hoi")`?
+
+```metadata
+type: quiz-answer
+id: lengte
+```
+
+```answer
+3
+```
+````
+
+### What a question holds
+
+- **Nothing stands between the quiz heading and its first question**, and a
+  lesson has one quiz at most: a third `#` heading is a `FormatException`. The
+  heading's text is for whoever reads the file. The app names the quiz in the
+  reader's own language.
+- **A question is not a step.** It adds no progress dot, keeps no tick and has
+  no address of its own. Its `metadata` takes a `type`, an `id` and an `about`,
+  and nothing else.
+- **`type` is `quiz-choice` or `quiz-answer`.** A quiz type among the steps is
+  refused, and so is a step type in the quiz.
+- **`id` is required**, unique within the quiz and the same in every
+  translation.
+- **`about` MAY name the step the question is about**, by its section `id`. The
+  results link a wrong answer to that step. A step this version leaves out for
+  its `runtime` links nowhere.
+- **The `##` heading is the question.** Prose and worked examples under it are
+  shown with it, so a question can show code to read.
+- **A `quiz-choice` MUST carry a `choices` block**: one choice per line, after
+  `-` and a space when it is wrong and after `*` and a space when it is the
+  right one. Exactly one is right, there are at least two, and no two are the
+  same. Each is inline markdown. They are shown in an order dealt from the
+  question's `id`, the same on every visit.
+- **A `quiz-answer` MUST carry an `answer` block**, and every line of it is an
+  answer that counts. A typed answer is held to them the way a prediction is
+  held to the output: spaces at the end are forgiven and nothing else is, so
+  case, quotes and spaces inside all count. List every spelling you accept.
+- **Either MAY carry an `explanation`**: inline markdown on why the right answer
+  is right, shown with the results.
+- **No other block.** A question has no editor, nothing runs and no validator
+  checks it.
+- **A project has no quiz.**
+
+Every translation asks the same questions: the same ids in the same order, of
+the same types and about the same steps, with as many choices and the right one
+in the same place. A score is kept per lesson and not per language.
+`test/content/lessons_test.dart` holds that for the lessons that ship.
+
 ## `###` inside a section — foldable subheadings
 
 Within a section's prose, every `###` heading becomes a block the student can
@@ -730,8 +816,9 @@ Four things to know:
 
 ## Why the role rides in the fence language
 
-Six words are reserved outright rather than read as a language: `metadata`,
-`pairs`, `explanation`, `stdin`, `file` and `done-when`. None of them is code, so there is no suffix
+Eight words are reserved outright rather than read as a language: `metadata`,
+`pairs`, `explanation`, `stdin`, `file`, `done-when`, `choices` and `answer`.
+None of them is code, so there is no suffix
 to strip and nothing to hand a highlighter — colouring a student's typed name as
 an identifier is exactly the wrong reading of it. `file` is the one that takes a
 word after it, the file's name; every other fence ignores what follows its first
@@ -743,10 +830,10 @@ so no custom block syntax and no fork is needed. The loader strips the
 `-assignment` / `-validator` suffix before handing `python` to the syntax
 highlighter, which would not recognise the full name.
 
-The parser is constructed with **`encodeHtml: false`**. By default it
-HTML-escapes block text, which would hand CPython `print(&quot;hi&quot;)` and
-fail at runtime instead of here. `test/services/lesson_test.dart` asserts no
-`&quot;` survives into any block.
+`Lesson.parse` reads the file line by line and escapes nothing, so a block
+reaches CPython as it was written. A parser that HTML-escaped block text would
+hand it `print(&quot;hi&quot;)`, which fails at runtime rather than here.
+`test/services/lesson_test.dart` asserts no `&quot;` survives into any block.
 
 ## `<lang>-predict` — predict the output
 

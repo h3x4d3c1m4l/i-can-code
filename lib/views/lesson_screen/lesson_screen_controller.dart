@@ -7,6 +7,7 @@ import 'package:i_can_code/routing/app_router.dart';
 import 'package:i_can_code/routing/app_router.gr.dart';
 import 'package:i_can_code/routing/catalog_anchor.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
+import 'package:i_can_code/services/lessons/answer_match.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
@@ -16,7 +17,6 @@ import 'package:i_can_code/services/python/python_runtime.dart';
 import 'package:i_can_code/services/python/section_attempt.dart';
 import 'package:i_can_code/views/base/screen_controller_base.dart';
 import 'package:i_can_code/views/components/lesson/requirements_row.dart';
-import 'package:i_can_code/views/lesson_screen/components/prediction_verdict.dart';
 import 'package:i_can_code/views/lesson_screen/lesson_screen_view_model.dart';
 
 class LessonScreenController extends ScreenControllerBase<LessonScreenViewModel> {
@@ -112,7 +112,7 @@ class LessonScreenController extends ScreenControllerBase<LessonScreenViewModel>
     viewModel.finishRun(result);
     if (!result.passed) return;
 
-    if (matchesPrediction(prediction, result.output)) viewModel.notePassBurst();
+    if (matchesAnswer(prediction, result.output)) viewModel.notePassBurst();
     await _remember(section);
   }
 
