@@ -15,6 +15,7 @@ import 'package:i_can_code/services/progress/progress_store.dart';
 import 'package:i_can_code/services/python/python_attempt_runner.dart';
 import 'package:i_can_code/services/python/python_runtime.dart';
 import 'package:i_can_code/services/python/section_attempt.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/views/base/screen_controller_base.dart';
 import 'package:i_can_code/views/components/lesson/requirements_row.dart';
 import 'package:i_can_code/views/lesson_screen/lesson_screen_view_model.dart';
@@ -25,6 +26,7 @@ class LessonScreenController extends ScreenControllerBase<LessonScreenViewModel>
   final PythonRuntime _runtime = GetIt.I<PythonRuntime>();
   final ProgressStore _progress = GetIt.I<ProgressStore>();
   final CodeDraftStore _drafts = GetIt.I<CodeDraftStore>();
+  final QuizStore _quiz = GetIt.I<QuizStore>();
 
   bool _disposed = false;
 
@@ -273,7 +275,9 @@ class LessonScreenController extends ScreenControllerBase<LessonScreenViewModel>
     final wasFinished = _progress.isFinished(viewModel.lesson);
     await _progress.markFinished(viewModel.lesson, section.id);
 
-    if (!wasFinished && _progress.isFinished(viewModel.lesson)) viewModel.noteLessonFinished();
+    if (wasFinished || !_progress.isFinished(viewModel.lesson)) return;
+    viewModel.noteLessonFinished();
+    await _quiz.noteLessonFinished(viewModel.lesson);
   }
 
   /// The lessons [lesson] recommends doing first, in [locale]. See

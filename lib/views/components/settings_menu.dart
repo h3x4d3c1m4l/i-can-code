@@ -12,6 +12,7 @@ import 'package:i_can_code/services/file_download/file_download.dart';
 import 'package:i_can_code/services/locale_controller.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/theme_mode_controller.dart';
 import 'package:i_can_code/services/vm/vm_image.dart';
 import 'package:i_can_code/theme/app_theme.dart';
@@ -55,6 +56,7 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
     final themes = GetIt.I<ThemeModeController>();
     final progress = GetIt.I<ProgressStore>();
     final drafts = GetIt.I<CodeDraftStore>();
+    final quiz = GetIt.I<QuizStore>();
     final openDebugMenu = kDebugMode ? DebugMenu.opener(context) : null;
 
     return Observer(
@@ -140,7 +142,7 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
               // Always there, so it can be found before it is needed. Greyed
               // out while there is nothing to clear, and saying so when pressed.
               _DisabledReason(
-                enabled: progress.hasProgress || drafts.hasDrafts,
+                enabled: progress.hasProgress || drafts.hasDrafts || quiz.hasState,
                 reason: context.localizations.appHeader_resetProgressNothing,
                 tapGroup: _tapGroup,
                 builder: (enabled) => FItem(
@@ -152,7 +154,7 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
                     // The menu has to be out of the way before the dialog
                     // opens, but the dialog does not wait on its animation.
                     unawaited(_controller.hide());
-                    await _confirmReset(context, progress, drafts);
+                    await _confirmReset(context, progress, drafts, quiz);
                   },
                 ),
               ),
@@ -222,7 +224,12 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
   }
 
   /// Asks before forgetting. Irreversible.
-  Future<void> _confirmReset(BuildContext context, ProgressStore progress, CodeDraftStore drafts) async {
+  Future<void> _confirmReset(
+    BuildContext context,
+    ProgressStore progress,
+    CodeDraftStore drafts,
+    QuizStore quiz,
+  ) async {
     final confirmed = await showAppDialog<bool>(
       context,
       builder: (context) => AppDialog(
@@ -242,7 +249,7 @@ class _SettingsMenuState extends State<SettingsMenu> with SingleTickerProviderSt
       ),
     );
 
-    if (confirmed ?? false) await (progress.clear(), drafts.clear()).wait;
+    if (confirmed ?? false) await (progress.clear(), drafts.clear(), quiz.clear()).wait;
   }
 
   /// Each language named in itself, which is what a reader scans for.

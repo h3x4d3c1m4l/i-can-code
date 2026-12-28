@@ -5,10 +5,12 @@ import 'package:get_it/get_it.dart';
 import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
 import 'package:i_can_code/services/python/python_attempt_runner.dart';
 import 'package:i_can_code/services/python/python_runtime.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/theme/theme.dart';
 import 'package:i_can_code/views/components/code_editor/code_editing_controller.dart';
 import 'package:i_can_code/views/components/run_button.dart';
@@ -112,6 +114,8 @@ void main() {
       ..registerSingleton<Course>(Course(lessons: [_lesson]))
       ..registerSingleton<ProgressStore>(ProgressStore())
       ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()))
       ..registerSingleton<PythonRuntime>(_IdleRuntime())
       ..registerSingleton<PythonAttemptRunner>(PythonAttemptRunner(GetIt.I<PythonRuntime>()));
   });

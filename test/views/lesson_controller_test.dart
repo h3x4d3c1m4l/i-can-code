@@ -9,10 +9,12 @@ import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
 import 'package:i_can_code/services/python/python_attempt_runner.dart';
 import 'package:i_can_code/services/python/python_runtime.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/theme/theme.dart';
 import 'package:i_can_code/views/base/build_context_accessor.dart';
 import 'package:i_can_code/views/components/app_button.dart';
@@ -160,6 +162,8 @@ void main() {
       ..registerSingleton<FeatureToggles>(FeatureToggles())
       ..registerSingleton<ProgressStore>(ProgressStore())
       ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()))
       ..registerSingleton<PythonRuntime>(runtime)
       ..registerSingleton<PythonAttemptRunner>(PythonAttemptRunner(runtime));
   });
@@ -428,6 +432,34 @@ void main() {
 
     expect(viewModel.passed, contains(viewModel.step));
     expect(GetIt.I<ProgressStore>().finishedIn(GetIt.I<Course>().lessons.single), contains('guess'));
+  });
+
+  test('the visit that finishes a lesson starts the wait for its quiz', () async {
+    final lesson = CourseLesson(
+      entry: const LessonEntry(subject: 'python', order: 1, paths: {'nl': 'x'}),
+      translations: {
+        'nl': Lesson(
+          id: 'loops',
+          title: 'Loops',
+          sections: _sections,
+          quiz: const [QuizQuestion(id: 'q', title: 'Q', kind: QuizKind.answer, prose: '', accepted: ['42'])],
+        ),
+      },
+    );
+    await GetIt.I.unregister<Course>();
+    GetIt.I.registerSingleton<Course>(Course(lessons: [lesson]));
+    for (final section in _sections.where((section) => section.id != 'guess')) {
+      await GetIt.I<ProgressStore>().markFinished(lesson, section.id);
+    }
+    expect(GetIt.I<QuizStore>().statusOf(lesson), isA<QuizLocked>());
+
+    final (controller, _) = predicting();
+    unawaited(controller.predict(_sections.firstWhere((s) => s.id == 'guess'), '42'));
+    await pumpEventQueue();
+    runtime.finish(passed: true, output: '42\n');
+    await pumpEventQueue();
+
+    expect(GetIt.I<QuizStore>().statusOf(lesson), isA<QuizWaiting>());
   });
 
   test('a right prediction fires the small burst, and a wrong one does not', () async {

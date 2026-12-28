@@ -13,9 +13,11 @@ import 'package:i_can_code/services/editor_settings.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/mobile_browser_warning.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/pending_navigation_service.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/startup_progress/startup_progress.dart';
 import 'package:i_can_code/services/tour_store.dart';
 import 'package:i_can_code/theme/app_theme.dart';
@@ -180,6 +182,8 @@ void _register({required bool applies, StartupProgress? startup}) {
     ..registerSingleton<EditorSettings>(EditorSettings())
     ..registerSingleton<ProgressStore>(ProgressStore())
     ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+    ..registerSingleton<NowClock>(NowClock())
+    ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()))
     ..registerSingleton<TourStore>(TourStore())
     ..registerSingleton<MobileBrowserWarning>(MobileBrowserWarning(applies: applies))
     ..registerSingleton<UpdateNotice>(UpdateNotice())

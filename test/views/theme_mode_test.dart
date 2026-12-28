@@ -5,8 +5,10 @@ import 'package:forui/forui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/services/locale_controller.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/theme_mode_controller.dart';
 import 'package:i_can_code/theme/theme.dart';
 import 'package:i_can_code/views/components/settings_menu.dart';
@@ -60,7 +62,9 @@ void main() {
       ..registerSingleton<LocaleController>(LocaleController())
       ..registerSingleton<ThemeModeController>(ThemeModeController())
       ..registerSingleton<ProgressStore>(ProgressStore())
-      ..registerSingleton<CodeDraftStore>(CodeDraftStore());
+      ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()));
   });
 
   tearDown(GetIt.I.reset);

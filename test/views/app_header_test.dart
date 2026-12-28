@@ -8,8 +8,10 @@ import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
 import 'package:i_can_code/services/locale_controller.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/theme_mode_controller.dart';
 import 'package:i_can_code/theme/shape_metrics.dart';
 import 'package:i_can_code/theme/theme.dart';
@@ -64,7 +66,9 @@ void main() {
       ..registerSingleton<ThemeModeController>(ThemeModeController())
       // The cog reads it to decide whether to offer "reset progress".
       ..registerSingleton<ProgressStore>(ProgressStore())
-      ..registerSingleton<CodeDraftStore>(CodeDraftStore());
+      ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()));
   });
 
   tearDown(GetIt.I.reset);
@@ -348,12 +352,12 @@ void main() {
     await tester.tap(find.text('Voortgang wissen'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Er zijn nog geen vinkjes of code om te wissen.'), findsOneWidget);
+    expect(find.text('Er zijn nog geen vinkjes, code of quizscores om te wissen.'), findsOneWidget);
     expect(find.text('Voortgang wissen?'), findsNothing);
   });
 
   group('the reason a greyed-out item gives', () {
-    const reason = 'Er zijn nog geen vinkjes of code om te wissen.';
+    const reason = 'Er zijn nog geen vinkjes, code of quizscores om te wissen.';
 
     /// Opens the menu in a window [width] wide and presses the greyed-out reset.
     Future<void> explain(WidgetTester tester, {required double width}) async {
@@ -444,6 +448,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(GetIt.I<ProgressStore>().hasProgress, isFalse);
+  });
+
+  testWidgets('a quiz score alone is something to reset, and the reset clears it', (tester) async {
+    // Restarting one lesson leaves its quiz alone, so a score can outlive
+    // every tick.
+    final lesson = CourseLesson(
+      entry: const LessonEntry(subject: 'python', order: 1, paths: {'nl': 'x'}),
+      translations: {
+        'nl': const Lesson(
+          id: 'intro',
+          title: 'T',
+          sections: [LessonSection(id: 'a', title: 'A', kind: SectionKind.info, prose: '')],
+          quiz: [QuizQuestion(id: 'q', title: 'Q', kind: QuizKind.answer, prose: '', accepted: ['42'])],
+        ),
+      },
+    );
+    await GetIt.I<QuizStore>().recordScore(lesson, correct: 1, total: 1);
+
+    await tester.pumpWidget(_host(const AppHeader()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SettingsMenu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voortgang wissen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wissen'));
+    await tester.pumpAndSettle();
+
+    expect(GetIt.I<QuizStore>().hasState, isFalse);
   });
 
   testWidgets('choosing a language switches it and closes the menu', (tester) async {

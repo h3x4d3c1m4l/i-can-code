@@ -12,8 +12,10 @@ import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
 import 'package:i_can_code/services/locale_controller.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/theme_mode_controller.dart';
 import 'package:i_can_code/services/tour_store.dart';
 import 'package:i_can_code/theme/theme.dart';
@@ -152,6 +154,8 @@ void main() {
       ..registerSingleton<ThemeModeController>(ThemeModeController())
       ..registerSingleton<ProgressStore>(ProgressStore())
       ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()))
       ..registerSingleton<TourStore>(TourStore())
       ..registerSingleton<ColorVisionController>(ColorVisionController());
   });

@@ -6,10 +6,12 @@ import 'package:i_can_code/l10n/generated/app_localizations.dart';
 import 'package:i_can_code/services/feature_toggles.dart';
 import 'package:i_can_code/services/lessons/course.dart';
 import 'package:i_can_code/services/lessons/lesson.dart';
+import 'package:i_can_code/services/now_clock.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
 import 'package:i_can_code/services/python/python_attempt_runner.dart';
 import 'package:i_can_code/services/python/python_runtime.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/theme/theme.dart';
 import 'package:i_can_code/views/components/lesson/requirements_row.dart';
 import 'package:i_can_code/views/lesson_screen/lesson_screen.dart';
@@ -86,6 +88,8 @@ void main() {
       ..registerSingleton<FeatureToggles>(FeatureToggles())
       ..registerSingleton<ProgressStore>(ProgressStore())
       ..registerSingleton<CodeDraftStore>(CodeDraftStore())
+      ..registerSingleton<NowClock>(NowClock())
+      ..registerSingleton<QuizStore>(QuizStore(progress: GetIt.I<ProgressStore>(), clock: GetIt.I<NowClock>()))
       ..registerSingleton<PythonRuntime>(runtime)
       ..registerSingleton<PythonAttemptRunner>(PythonAttemptRunner(runtime));
   });

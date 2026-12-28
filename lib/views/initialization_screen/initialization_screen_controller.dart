@@ -14,6 +14,7 @@ import 'package:i_can_code/services/mobile_browser_warning.dart';
 import 'package:i_can_code/services/pending_navigation_service.dart';
 import 'package:i_can_code/services/progress/code_draft_store.dart';
 import 'package:i_can_code/services/progress/progress_store.dart';
+import 'package:i_can_code/services/quiz/quiz_store.dart';
 import 'package:i_can_code/services/tour_store.dart';
 import 'package:i_can_code/views/base/screen_controller_base.dart';
 import 'package:i_can_code/views/components/startup_curtain.dart';
@@ -50,10 +51,11 @@ class InitializationScreenController extends ScreenControllerBase<Initialization
       if (GetIt.I.isRegistered<Course>()) await GetIt.I.unregister<Course>();
       GetIt.I.registerSingleton<Course>(course);
 
-      // Reading progress and drafts needs the course loaded, and both swallow
-      // their own failures.
+      // Reading progress, drafts and quizzes needs the course loaded, and all
+      // three swallow their own failures.
       await GetIt.I<ProgressStore>().load(course);
       await GetIt.I<CodeDraftStore>().load(course);
+      await GetIt.I<QuizStore>().load(course);
       // Swallows its own failures too: an introduction shown twice costs
       // nothing worth failing a start over.
       await GetIt.I<TourStore>().load();
